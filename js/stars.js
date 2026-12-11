@@ -281,22 +281,22 @@ function pickPeer(title, done) {
 /* ================= Мини-приложения бота ================= */
 const Clicker = {
   open() {
-    let pending = [], holds = [], downAt = 0, last = 0, sending = false, local = 0, today = 0, cap = 150000, per = 25, timer;
+    let pending = [], holds = [], downAt = 0, last = 0, sending = false, local = 0, flying = 0, today = 0, cap = 150000, per = 25, timer;
     const body = h(`<div class="mini clicker"><div class="mini-top"><div class="mini-bal">${goldStar(22)} <b data-balance="frac">${stars(Wallet.cents, true)}</b></div><div class="mini-sub">Сегодня: <span id="ckToday">—</span> из <span id="ckCap">1500</span> ⭐</div><div class="bar"><i id="ckBar"></i></div></div>
       <button class="ck-btn noripple" id="ckBtn"><span class="ck-inner">${goldStar(84)}</span></button>
       <div class="hint" style="text-align:center"><span id="ckPer">0,25</span> ⭐ за клик. Кликай мышкой или пальцем — автокликеры не засчитываются.</div></div>`);
     const flush = async () => {
       if (sending || !pending.length) return;
-      sending = true; const batch = pending, hb = holds; pending = []; holds = [];
+      sending = true; const batch = pending, hb = holds; pending = []; holds = []; flying = local; local = 0; // клики, сделанные пока ждём ответ, остаются в local
       try {
         const r = await rpc('bot_clicks', { p_intervals: batch, p_holds: hb }).catch(e => /p_holds|PGRST202|function/i.test((e && (e.message || e.code)) || '') ? rpc('bot_clicks', { p_intervals: batch }) : Promise.reject(e)); // до патча 14
-        Wallet.set(r.balance); today = r.today; cap = r.cap; if (r.per) per = r.per; local = 0; paintToday();
+        flying = 0; Wallet.set(r.balance + local); today = r.today; cap = r.cap; if (r.per) per = r.per; paintToday();
         if (r.auto) toast('Похоже на автокликер — эти клики не засчитаны.');
         else if (r.accepted < r.sent && r.today >= r.cap) toast(`Дневной лимит ${stars(cap)} ⭐ достигнут. Возвращайся завтра!`);
-      } catch (e) { pending = batch.concat(pending); holds = hb.concat(holds); }
+      } catch (e) { pending = batch.concat(pending); holds = hb.concat(holds); local += flying; flying = 0; }
       sending = false;
     };
-    const paintToday = () => { $('#ckCap', body).textContent = stars(cap); $('#ckPer', body).textContent = stars(per); const t = Math.min(cap, today + local); $('#ckToday', body).textContent = stars(t, true); $('#ckBar', body).style.width = (t / cap * 100) + '%'; };
+    const paintToday = () => { $('#ckCap', body).textContent = stars(cap); $('#ckPer', body).textContent = stars(per); const t = Math.min(cap, today + flying + local); $('#ckToday', body).textContent = stars(t, true); $('#ckBar', body).style.width = (t / cap * 100) + '%'; };
     const m = modal({ title: 'MonoGram Stars · Кликер', body, onClose: () => { clearInterval(timer); flush(); } });
     sb.from('click_state').select('day,day_cents').maybeSingle().then(({ data }) => { const td = new Date().toISOString().slice(0, 10); today = data && data.day === td ? data.day_cents : 0; paintToday(); });
     rpc('bot_clicks', { p_intervals: [] }).then(r => { cap = r.cap; if (r.per) per = r.per; paintToday(); }).catch(() => {});
@@ -304,7 +304,7 @@ const Clicker = {
     btn.addEventListener('pointerdown', (e) => {
       if (!e.isTrusted || e.button > 0) return;
       const now = performance.now(); pending.push(last ? Math.min(60000, Math.round(now - last)) : 1000); last = now; downAt = now;
-      if (today + local < cap) { const add = Math.min(per, cap - today - local); local += add; Wallet.cents += add; Wallet.paint(); paintToday(); }
+      if (today + flying + local < cap) { const add = Math.min(per, cap - today - flying - local); local += add; Wallet.cents += add; Wallet.paint(); paintToday(); }
       btn.classList.remove('hit'); void btn.offsetWidth; btn.classList.add('hit');
       const f = h(`<span class="ck-float" style="left:${e.offsetX}px;top:${e.offsetY}px">+${stars(per)}</span>`); btn.appendChild(f); setTimeout(() => f.remove(), 700);
       if (pending.length >= 120) flush();
