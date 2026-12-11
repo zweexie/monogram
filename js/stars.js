@@ -81,11 +81,12 @@ const premiumBgStyle = (i) => { const g = PREMIUM_BGS[i]; return g ? `--pb1:${g[
 /* ---------- кошелёк ---------- */
 const Wallet = {
   cents: 0,
-  async load() { const { data } = await sb.from('wallets').select('cents').maybeSingle(); this.cents = data ? +data.cents : 0; this.paint(); },
+  async load() { const { data } = await sb.from('wallets').select('cents').maybeSingle(); this.cents = (data ? +data.cents : 0) + (this.adj || 0); this.paint(); },
   held: 0, pending: null,
-  set(c, force) { if (this.held && !force) { this.pending = +c; return; } this.cents = +c; this.paint(); },
+  adj: 0,
+  set(c, force) { if (this.held && !force) { this.pending = +c; return; } this.cents = +c + (this.adj || 0); this.paint(); },
   hold() { this.held++; },
-  release(c) { this.held = Math.max(0, this.held - 1); const v = c != null ? +c : this.pending; this.pending = null; if (v != null && !isNaN(v)) { this.cents = v; this.paint(); } },
+  release(c) { this.held = Math.max(0, this.held - 1); const v = c != null ? +c : this.pending; this.pending = null; if (v != null && !isNaN(v)) { this.cents = v + (this.adj || 0); this.paint(); } },
   paint() { $$('[data-balance]').forEach(el => el.textContent = stars(this.cents, el.dataset.balance === 'frac')); },
 };
 
@@ -279,41 +280,73 @@ function pickPeer(title, done) {
 }
 
 /* ================= Мини-приложения бота ================= */
+/* Кликер: очередь кликов живёт вне окна и в localStorage — если пропал интернет, закрыл окно
+   или перезагрузил страницу, клики не теряются и досылаются порциями, когда связь вернётся. */
 const Clicker = {
+  q: null, sending: false, flying: 0, timer: null, ui: null, CHUNK: 60, lastAt: 0,
+  key() { return 'mg-ck-' + S.me; },
+  load() {
+    if (this.q && this.q.me === S.me) return this.q;
+    let d = null; try { d = JSON.parse(localStorage.getItem(this.key()) || 'null'); } catch (e) { }
+    this.q = { me: S.me, iv: (d && d.iv) || [], hold: (d && d.hold) || [], local: (d && +d.local) || 0 };
+    this.sync(); return this.q;
+  },
+  save() { const q = this.q; if (!q) return; try { if (q.iv.length || q.local) localStorage.setItem(this.key(), JSON.stringify({ iv: q.iv, hold: q.hold, local: q.local })); else localStorage.removeItem(this.key()); } catch (e) { } },
+  // неотправленные/летящие клики добавляются к балансу с сервера, чтобы цифра не прыгала назад
+  sync() { Wallet.adj = (this.q ? this.q.local : 0) + this.flying; },
+  kick() { if (!this.timer) this.timer = setInterval(() => this.flush(), 3000); },
+  async flush() {
+    const q = this.load();
+    if (this.sending || Date.now() - this.lastAt < 2700) return; // сервер засчитывает ~25 кликов/с с прошлой отправки
+    if (!q.iv.length) { if (!this.ui) { clearInterval(this.timer); this.timer = null; } if (q.local && !this.flying) { q.local = 0; this.sync(); this.save(); } return; }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    this.sending = true; this.lastAt = Date.now();
+    const n = Math.min(this.CHUNK, q.iv.length), batch = q.iv.slice(0, n), hb = q.hold.slice(0, n);
+    const part = q.iv.length ? Math.round(q.local * n / q.iv.length) : q.local;
+    q.iv = q.iv.slice(n); q.hold = q.hold.slice(n); q.local -= part; this.flying = part; this.sync(); this.save();
+    try {
+      const r = await rpc('bot_clicks', { p_intervals: batch, p_holds: hb }).catch(e => /p_holds|PGRST202|Could not find the function/i.test((e && (e.message || e.code)) || '') ? rpc('bot_clicks', { p_intervals: batch }) : Promise.reject(e));
+      this.flying = 0; this.sync(); this.save(); Wallet.set(r.balance);
+      if (this.ui) this.ui.server(r);
+      if (r.auto) toast('Похоже на автокликер — эти клики не засчитаны.');
+      else if (r.accepted < r.sent * (r.per || 25) && r.today >= r.cap) toast(`Дневной лимит ${stars(r.cap)} ⭐ достигнут. Возвращайся завтра!`);
+    } catch (e) {
+      // не дошло — вернуть в начало очереди и попробовать позже
+      q.iv = batch.concat(q.iv); q.hold = hb.concat(q.hold); q.local += this.flying; this.flying = 0; this.sync(); this.save();
+    }
+    this.sending = false;
+    if (q.iv.length >= this.CHUNK) setTimeout(() => this.flush(), 2800); // хвост после обрыва связи — следующей порцией
+  },
+  resume() { const q = this.load(); if (q.iv.length) { this.kick(); this.flush(); } },
   open() {
-    let pending = [], holds = [], downAt = 0, last = 0, sending = false, local = 0, flying = 0, today = 0, cap = 150000, per = 25, timer;
+    const q = this.load();
+    let downAt = 0, last = 0, today = 0, cap = 150000, per = 25;
     const body = h(`<div class="mini clicker"><div class="mini-top"><div class="mini-bal">${goldStar(22)} <b data-balance="frac">${stars(Wallet.cents, true)}</b></div><div class="mini-sub">Сегодня: <span id="ckToday">—</span> из <span id="ckCap">1500</span> ⭐</div><div class="bar"><i id="ckBar"></i></div></div>
       <button class="ck-btn noripple" id="ckBtn"><span class="ck-inner">${goldStar(84)}</span></button>
       <div class="hint" style="text-align:center"><span id="ckPer">0,25</span> ⭐ за клик. Кликай мышкой или пальцем — автокликеры не засчитываются.</div></div>`);
-    const flush = async () => {
-      if (sending || !pending.length) return;
-      sending = true; const batch = pending, hb = holds; pending = []; holds = []; flying = local; local = 0; // клики, сделанные пока ждём ответ, остаются в local
-      try {
-        const r = await rpc('bot_clicks', { p_intervals: batch, p_holds: hb }).catch(e => /p_holds|PGRST202|function/i.test((e && (e.message || e.code)) || '') ? rpc('bot_clicks', { p_intervals: batch }) : Promise.reject(e)); // до патча 14
-        flying = 0; Wallet.set(r.balance + local); today = r.today; cap = r.cap; if (r.per) per = r.per; paintToday();
-        if (r.auto) toast('Похоже на автокликер — эти клики не засчитаны.');
-        else if (r.accepted < r.sent && r.today >= r.cap) toast(`Дневной лимит ${stars(cap)} ⭐ достигнут. Возвращайся завтра!`);
-      } catch (e) { pending = batch.concat(pending); holds = hb.concat(holds); local += flying; flying = 0; }
-      sending = false;
-    };
-    const paintToday = () => { $('#ckCap', body).textContent = stars(cap); $('#ckPer', body).textContent = stars(per); const t = Math.min(cap, today + flying + local); $('#ckToday', body).textContent = stars(t, true); $('#ckBar', body).style.width = (t / cap * 100) + '%'; };
-    const m = modal({ title: 'MonoGram Stars · Кликер', body, onClose: () => { clearInterval(timer); flush(); } });
+    const extra = () => this.q.local + this.flying;
+    const paintToday = () => { $('#ckCap', body).textContent = stars(cap); $('#ckPer', body).textContent = stars(per); const t = Math.min(cap, today + extra()); $('#ckToday', body).textContent = stars(t, true); $('#ckBar', body).style.width = (t / cap * 100) + '%'; };
+    this.ui = { server: (r) => { today = r.today; cap = r.cap; if (r.per) per = r.per; paintToday(); } };
+    const onNet = () => this.flush();
+    window.addEventListener('online', onNet);
+    modal({ title: 'MonoGram Stars · Кликер', body, onClose: () => { this.ui = null; window.removeEventListener('online', onNet); this.flush(); } });
     sb.from('click_state').select('day,day_cents').maybeSingle().then(({ data }) => { const td = new Date().toISOString().slice(0, 10); today = data && data.day === td ? data.day_cents : 0; paintToday(); });
-    rpc('bot_clicks', { p_intervals: [] }).then(r => { cap = r.cap; if (r.per) per = r.per; paintToday(); }).catch(() => {});
+    rpc('bot_clicks', { p_intervals: [] }).then(r => { cap = r.cap; if (r.per) per = r.per; Wallet.set(r.balance); paintToday(); }).catch(() => {});
+    paintToday(); this.kick(); this.flush();
     const btn = $('#ckBtn', body);
     btn.addEventListener('pointerdown', (e) => {
       if (!e.isTrusted || e.button > 0) return;
-      const now = performance.now(); pending.push(last ? Math.min(60000, Math.round(now - last)) : 1000); last = now; downAt = now;
-      if (today + flying + local < cap) { const add = Math.min(per, cap - today - flying - local); local += add; Wallet.cents += add; Wallet.paint(); paintToday(); }
+      const now = performance.now(); q.iv.push(last ? Math.min(60000, Math.round(now - last)) : 1000); last = now; downAt = now;
+      if (today + extra() < cap) { const add = Math.min(per, cap - today - extra()); q.local += add; this.sync(); Wallet.cents += add; Wallet.paint(); paintToday(); }
+      this.save();
       btn.classList.remove('hit'); void btn.offsetWidth; btn.classList.add('hit');
       const f = h(`<span class="ck-float" style="left:${e.offsetX}px;top:${e.offsetY}px">+${stars(per)}</span>`); btn.appendChild(f); setTimeout(() => f.remove(), 700);
-      if (pending.length >= 120) flush();
+      if (q.iv.length >= this.CHUNK) this.flush();
     });
     // сколько держали кнопку: у автокликера 0–2 мс, у человека десятки мс
-    const up = (e) => { if (!downAt || !e.isTrusted) return; holds.push(Math.min(2000, Math.round(performance.now() - downAt))); downAt = 0; };
+    const up = (e) => { if (!downAt || !e.isTrusted) return; q.hold.push(Math.min(2000, Math.round(performance.now() - downAt))); downAt = 0; this.save(); };
     btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', () => { downAt = 0; });
     btn.addEventListener('keydown', (e) => e.preventDefault());
-    timer = setInterval(flush, 3000);
   },
 };
 const Casino = {
@@ -714,7 +747,9 @@ new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes)
 
 /* ================= Старт: номер телефона, бот, кошелёк ================= */
 async function extrasInit() {
+  try { Clicker.load(); } catch (e) { }
   await Wallet.load().catch(() => { });
+  try { Clicker.resume(); window.addEventListener('online', () => Clicker.flush()); } catch (e) { }
   const me = S.profiles.get(S.me);
   if (me && !me.phone && 'public_id' in me) {
     try { await rpc('assign_phone', { p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone }); await loadProfiles([S.me], true); S.profile = S.profiles.get(S.me); } catch (e) { }
