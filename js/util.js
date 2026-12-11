@@ -143,7 +143,8 @@ const Accs = {
   list() { try { return JSON.parse(localStorage.getItem('mg-accs') || '[]'); } catch (e) { return []; } },
   save(l) { try { localStorage.setItem('mg-accs', JSON.stringify(l)); } catch (e) { } },
   // Кент (5306942773) и его Nexus (777777): кнопка есть, с какого бы из них он ни вошёл первым
-  allowed() { return this.list().some(a => a.pid === MULTI_ACC_OWNER || a.pid === 777777); },
+  // + leonid (6244643609): основной аккаунт и второй «честный»
+  allowed() { return this.list().some(a => a.pid === MULTI_ACC_OWNER || a.pid === 777777 || a.pid === 6244643609); },
   remember(p) {
     if (!p) return false;
     // вошёл в аккаунт, который уже добавлен в другой вкладке-слоте → не плодим копию, переключаемся на него
