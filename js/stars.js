@@ -561,9 +561,11 @@ const Gifts = {
       else if (!mine && g) btn = `<button class="gf-btn" data-claim="${s.gift_id}">Получить</button>`;
       else if (mine) btn = `<div class="gf-st">Ожидает получения</div>`;
       else btn = `<div class="gf-st sk" style="width:120px;height:30px;border-radius:15px;margin-top:6px"></div>`;
-      return `<div class="gift-card stars">${giftBoxSvg('stars')}<b>${fmtNum(s.stars)} ${plural(s.stars, 'звезда', 'звезды', 'звёзд')}</b><span class="gf-from">${mine ? `Вы подарили ${esc(profName(to))}` : `Подарок от ${esc(profName(from))}`}</span><span class="gf-txt">Используйте звёзды, чтобы открывать контент и получать услуги в MonoGram.</span>${btn}</div>`;
+      const pr = `${fmtNum(s.stars)} ${plural(s.stars, 'звезда', 'звезды', 'звёзд')}`;
+      const line = mine ? `Вы отправили подарок стоимостью <b>${pr}</b>` : `<b>${esc(profName(from))}</b> отправил(а) Вам подарок стоимостью <b>${pr}</b>`;
+      return `<div class="gf-line">${line}</div><div class="gift-card stars">${giftBoxSvg(boxForStars(s.stars))}<b>${fmtNum(s.stars)} ${plural(s.stars, 'звезда', 'звезды', 'звёзд')}</b><span class="gf-from">${mine ? `Вы подарили ${esc(profName(to))}` : `Подарок от ${esc(profName(from))}`}</span><span class="gf-txt">Используйте звёзды, чтобы открывать контент и получать услуги в MonoGram.</span>${btn}</div>`;
     }
-    if (s.action === 'gift_premium') return `<div class="gift-card prem">${giftBoxSvg('prem')}<b>Premium на ${s.months} ${plural(s.months, 'месяц', 'месяца', 'месяцев')}</b><span class="gf-from">${mine ? `Вы подарили ${esc(profName(to))}` : `Подарок от ${esc(profName(from))}`}</span><span class="gf-txt">Значок, фон профиля, статус и другие возможности MonoGram Premium.</span><div class="gf-st">Уже активирован</div></div>`;
+    if (s.action === 'gift_premium') return `<div class="gf-line">${mine ? `Вы подарили Premium на <b>${s.months} ${plural(s.months, 'месяц', 'месяца', 'месяцев')}</b>` : `<b>${esc(profName(from))}</b> подарил(а) Вам Premium на <b>${s.months} ${plural(s.months, 'месяц', 'месяца', 'месяцев')}</b>`}</div><div class="gift-card prem">${giftBoxSvg(boxForMonths(s.months))}<b>Premium на ${s.months} ${plural(s.months, 'месяц', 'месяца', 'месяцев')}</b><span class="gf-from">${mine ? `Вы подарили ${esc(profName(to))}` : `Подарок от ${esc(profName(from))}`}</span><span class="gf-txt">Значок, фон профиля, статус и другие возможности MonoGram Premium.</span><div class="gf-st">Уже активирован</div></div>`;
     return `<div class="gift-card num"><div class="gf-ic">${goldStar(52)}</div><b>${fmt888(s.number)}</b><span>${mine ? `Вы передали номер ${esc(profName(to))}` : `${esc(profName(from))} передал(а) вам номер`}</span></div>`;
   },
   async load(id) {
@@ -579,33 +581,11 @@ const Gifts = {
   },
 };
 
-/* ---------- анимированная коробка-подарок (как в Telegram) ---------- */
-let _gbx = 0;
-function giftBoxSvg(kind) {
-  const id = 'gb' + (++_gbx);
-  const c = { prem: ['#9b7bff', '#6a4ce0', '#4a2fb8', '#ffd86b', '#ff9f1c'], blue: ['#7cc8ff', '#3a93e8', '#1f64b8', '#ffd84d', '#ff9f1c'], red: ['#ff8a7a', '#e8453a', '#b52630', '#ffd84d', '#ff9f1c'] }[kind] || ['#7fe05a', '#3fb43a', '#23842a', '#ffd84d', '#ff9f1c'];
-  const star = kind === 'prem'
-    ? `<path d="${STAR_D}" transform="translate(41 -3) scale(2.7)" fill="url(#${id}p)" stroke="#fff" stroke-width=".35"/>`
-    : `<path d="${STAR_D}" transform="translate(41 -3) scale(2.7)" fill="url(#${id}s)" stroke="#fff6c8" stroke-width=".35"/>`;
-  return `<svg class="gbox" viewBox="0 0 120 120" aria-hidden="true"><defs>
-    <linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>
-    <linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>
-    <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[3]}"/><stop offset="1" stop-color="${c[4]}"/></linearGradient>
-    <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a3"/><stop offset=".5" stop-color="#ffcd3c"/><stop offset="1" stop-color="#ff9d1a"/></linearGradient>
-    <linearGradient id="${id}p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe9a8"/></linearGradient>
-    <radialGradient id="${id}g"><stop offset="0" stop-color="#fff7b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff7b0" stop-opacity="0"/></radialGradient>
-    <clipPath id="${id}c"><rect x="24" y="62" width="72" height="48" rx="7"/><rect x="18" y="48" width="84" height="17" rx="6"/></clipPath></defs>
-    <circle class="gb-glow" cx="60" cy="40" r="34" fill="url(#${id}g)"/>
-    <g class="gb-star">${star}</g>
-    <g class="gb-body"><rect x="24" y="62" width="72" height="48" rx="7" fill="url(#${id}b)"/><rect x="54" y="62" width="12" height="48" fill="url(#${id}r)"/>
-      <rect x="24" y="62" width="72" height="6" fill="#000" opacity=".12"/>
-      <g class="gb-dots" fill="#fff" opacity=".35"><circle cx="34" cy="76" r="2"/><circle cx="44" cy="96" r="2.4"/><circle cx="80" cy="80" r="2.2"/><circle cx="86" cy="100" r="1.8"/><circle cx="36" cy="102" r="1.6"/></g></g>
-    <g class="gb-lid"><rect x="18" y="48" width="84" height="17" rx="6" fill="url(#${id}l)"/><rect x="53" y="48" width="14" height="17" fill="url(#${id}r)"/>
-      <path d="M60 48c-6-10-20-14-23-7-3 6 10 8 23 7z" fill="url(#${id}r)"/><path d="M60 48c6-10 20-14 23-7 3 6-10 8-23 7z" fill="url(#${id}r)"/><circle cx="60" cy="47" r="4" fill="${c[4]}"/></g>
-    <g clip-path="url(#${id}c)"><rect class="gb-shine" x="0" y="40" width="14" height="80" fill="#fff" opacity=".32"/></g>
-    <g class="gb-spark" fill="#fff"><path d="M16 30l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><path d="M101 22l1.3 3.2 3.2 1.3-3.2 1.3-1.3 3.2-1.3-3.2-3.2-1.3 3.2-1.3z"/><path d="M98 60l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/><path d="M22 70l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z"/></g>
-  </svg>`;
-}
+/* ---------- коробка-подарок: анимированные стикеры как в Telegram ----------
+   зелёная — до 250 ⭐ и Premium 3 мес, синяя — 250–999 ⭐ и 6 мес, красная — от 1000 ⭐ и 12 мес */
+function boxForStars(n) { return n >= 1000 ? 'red' : n >= 250 ? 'blue' : 'green'; }
+function boxForMonths(m) { return m >= 12 ? 'red' : m >= 6 ? 'blue' : 'green'; }
+function giftBoxSvg(kind) { return `<div class="gbox tgs" data-tgs="box_${['green', 'blue', 'red'].includes(kind) ? kind : 'green'}"></div>`; }
 
 /* ================= Карточка «о собеседнике» ================= */
 function aboutCardHtml(p) {
@@ -838,7 +818,7 @@ async function clearMyPattern() {
 
 
 /* ================= Подарки за звёзды (анимации Telegram .tgs) ================= */
-const GIFT_EMOJI = { '5170145012310081615': '💝', '5170233102089322756': '🧸', '5170250947678437525': '🎁', '5168103777563050263': '🌹', '5170144170496491616': '🎂', '5170314324215857265': '💐', '5170564780938756245': '🚀', '6028601630662853006': '🍾', '5168043875654172773': '🏆', '5170690322832818290': '💍', '5170521118301225164': '💎' };
+const GIFT_EMOJI = { box_green: '🎁', box_blue: '🎁', box_red: '🎁', '5170145012310081615': '💝', '5170233102089322756': '🧸', '5170250947678437525': '🎁', '5168103777563050263': '🌹', '5170144170496491616': '🎂', '5170314324215857265': '💐', '5170564780938756245': '🚀', '6028601630662853006': '🍾', '5168043875654172773': '🏆', '5170690322832818290': '💍', '5170521118301225164': '💎' };
 const TGS = {
   json: new Map(), lib: null,
   loadLib() {
