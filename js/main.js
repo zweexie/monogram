@@ -38,6 +38,15 @@ async function boot() {
 function onboarding(mode) {
   const ob = h(`<div class="ob"><div class="ob-box"></div></div>`);
   document.body.appendChild(ob); const box = $('.ob-box', ob);
+  if (ACC_SLOT !== '0') {
+    // добавление аккаунта: на любом шаге видно, как вернуться в уже вошедший аккаунт
+    const prev = Accs.list().find(a => a.slot === '0') || Accs.list().find(a => a.slot !== ACC_SLOT);
+    if (prev) {
+      const back = h(`<button class="ob-back">${ic('back')}<span>Вернуться в аккаунт ${esc(prev.name || '')}</span></button>`);
+      back.onclick = () => { Accs.forget(ACC_SLOT); Accs.switchTo(prev.slot); };
+      ob.appendChild(back);
+    }
+  }
   const dn = deviceName();
   const welcome = () => {
     box.innerHTML = `<div class="ob-logo">${LOGO_SVG}</div><h1>MonoGram</h1><p>Быстрый и простой мессенджер.<br>Номер выдаётся автоматически, SIM-карта не нужна.</p><button class="bigbtn" id="obStart">Начать общение</button><button class="link" id="obPhone">Войти по номеру телефона</button><button class="link" id="obLogin">Войти по паролю переноса</button>`;

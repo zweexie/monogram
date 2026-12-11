@@ -1158,3 +1158,7 @@ html.dark .react.star-react{color:#ffc93c}
 .gift-card.tg .gf-txt{font-weight:400}
 .gshop .prem-hero{margin:-6px auto 0}
 .gs-plan .gbox{width:80px;height:80px;margin:-4px 0 -2px}.gift-card .gbox.tgs{width:140px;height:140px;margin:-10px 0 -6px}
+
+.ob-back{position:fixed;top:16px;left:16px;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border:0;border-radius:20px;background:var(--bg2,rgba(0,0,0,.06));color:var(--accent,#3390ec);font:500 14px/1.2 inherit;cursor:pointer;z-index:5}
+.ob-back:hover{filter:brightness(.95)}
+.ob-back svg{width:20px;height:20px;stroke:currentColor}
