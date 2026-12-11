@@ -320,10 +320,10 @@ const Clicker = {
   resume() { const q = this.load(); if (q.iv.length) { this.kick(); this.flush(); } },
   open() {
     const q = this.load();
-    let downAt = 0, last = 0, today = 0, cap = 150000, per = 25;
+    let downAt = 0, last = 0, today = 0, cap = 150000, per = 85;
     const body = h(`<div class="mini clicker"><div class="mini-top"><div class="mini-bal">${goldStar(22)} <b data-balance="frac">${stars(Wallet.cents, true)}</b></div><div class="mini-sub">Сегодня: <span id="ckToday">—</span> из <span id="ckCap">1500</span> ⭐</div><div class="bar"><i id="ckBar"></i></div></div>
       <button class="ck-btn noripple" id="ckBtn"><span class="ck-inner">${goldStar(84)}</span></button>
-      <div class="hint" style="text-align:center"><span id="ckPer">0,25</span> ⭐ за клик. Кликай мышкой или пальцем — автокликеры не засчитываются.</div></div>`);
+      <div class="hint" style="text-align:center"><span id="ckPer">0,85</span> ⭐ за клик. Кликай мышкой или пальцем — автокликеры не засчитываются.</div></div>`);
     const extra = () => this.q.local + this.flying;
     const paintToday = () => { $('#ckCap', body).textContent = stars(cap); $('#ckPer', body).textContent = stars(per); const t = Math.min(cap, today + extra()); $('#ckToday', body).textContent = stars(t, true); $('#ckBar', body).style.width = (t / cap * 100) + '%'; };
     this.ui = { server: (r) => { today = r.today; cap = r.cap; if (r.per) per = r.per; paintToday(); } };
