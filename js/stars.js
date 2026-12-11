@@ -548,7 +548,7 @@ const Gifts = {
     const s = m.service, mine = m.sender_id === S.me;
     const from = S.profiles.get(m.sender_id), to = S.profiles.get(s.to);
     if (s.action === 'gift') {
-      const cv = Math.floor((s.price || 0) * 0.85), pr = `${fmtNum(s.price || 0)} ${plural(s.price || 0, 'звезда', 'звезды', 'звёзд')}`;
+      const cv = Math.round((s.price || 0) * 0.85), pr = `${fmtNum(s.price || 0)} ${plural(s.price || 0, 'звезда', 'звезды', 'звёзд')}`;
       const line = mine ? `Вы отправили подарок стоимостью <b>${pr}</b>` : `<b>${esc(profName(from))}</b> отправил(а) Вам подарок стоимостью <b>${pr}</b>`;
       const txt = s.text ? esc(s.text) : mine ? `${esc(profName(to))} может добавить его в свой профиль или обменять на ${fmtNum(cv)} ${plural(cv, 'звезду', 'звезды', 'звёзд')}.` : `Добавьте его в свой профиль или обменяйте на ${fmtNum(cv)} ${plural(cv, 'звезду', 'звезды', 'звёзд')}.`;
       return `<div class="gf-line">${line}</div><div class="gift-card tg"><div class="tgs" data-tgs="${esc(s.gift_id)}"></div><b>Подарок</b><span class="gf-txt">${txt}</span><button class="gf-btn" data-giftview="${esc(s.ug)}">Посмотреть</button></div>`;
