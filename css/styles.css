@@ -1138,3 +1138,22 @@ html.dark .react.star-react{color:#ffc93c}
 .gs-table a{color:var(--accent);cursor:pointer}
 .gshop .bigbtn+.bigbtn{margin-top:8px}
 .modal .gshop~.field{margin-top:10px}.modal .gshop~.opt{margin:6px 0 0}.modal .gshop~.bigbtn{margin-top:14px}
+/* окно подарков как в Telegram: Premium сверху, подарки ниже */
+.gshop .gs-sub{text-align:center;margin:0 6px 12px;color:var(--text2);font-size:14px;line-height:1.4}
+.gshop .gs-sub b{color:var(--text);font-weight:600}
+.gs-more{color:var(--accent);cursor:pointer;white-space:nowrap}.gs-more:hover{text-decoration:underline}
+.gs-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 18px}
+.gs-plan{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px 10px;border-radius:14px;background:var(--hover,rgba(127,127,127,.08));transition:transform .18s cubic-bezier(.2,.8,.3,1),background .2s}
+.gs-plan:hover{transform:translateY(-2px);background:var(--active,rgba(127,127,127,.14))}.gs-plan:active{transform:scale(.96)}
+.gs-plan .gbox{width:70px;height:70px;margin:2px 0 0}
+.gs-plan b{font-size:14px}.gs-plan>span:not(.gs-price){font-size:12.5px;color:var(--text2);margin-bottom:6px}
+.gs-off{position:absolute;top:9px;right:-22px;transform:rotate(45deg);background:linear-gradient(90deg,#8e6cf5,#b45ff0);color:#fff;font-style:normal;font-size:11px;font-weight:700;padding:2px 24px}
+.gshop .gs-price{background:rgba(255,184,0,.16);color:var(--text);font-weight:600;padding:3px 10px}
+.gshop .gs-price svg path{fill:#ffb800}
+.gshop .gs-item{padding:12px 6px}.gshop .gs-item .tgs{width:92px;height:92px}
+.gshop h2+.gs-sub{margin-top:2px}
+.service.gift-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+.gf-line{padding:4px 12px;border-radius:14px;background:var(--pill);color:var(--pill-text);font-size:13.5px;font-weight:500;line-height:1.35;max-width:320px;text-align:center}
+.gf-line b{font-weight:700}
+.gift-card.tg .gf-txt{font-weight:400}
+.gshop .prem-hero{margin:-6px auto 0}

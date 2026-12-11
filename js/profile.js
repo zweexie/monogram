@@ -243,7 +243,6 @@ const Profile = {
     if (a === 'more') {
       const items = p ? [
         d ? { label: 'Автоудаление', icon: 'clockic', sub: [[0, 'Выключить'], [86400, '1 день'], [604800, '1 неделя'], [2592000, '1 месяц']].map(([v, l]) => ({ label: l, checked: (d.chat.ttl_seconds || 0) === v, action: () => rpc('update_chat', { p_chat: d.chat.id, p_patch: { ttl_seconds: v } }).then(() => { d.chat.ttl_seconds = v || null; }).catch(er => toast(errText(er))) })) } : null,
-        !p.is_service && !p.is_bot ? { label: 'Подарить Premium', icon: 'star', action: () => Premium.page(p.id) } : null,
         !p.is_service && !p.is_bot ? { label: 'Отправить подарок', icon: 'gift', action: () => GiftShop.open(p.id) } : null,
         !p.is_service && !p.is_bot ? { label: 'Подарить звёзды', icon: 'star', action: () => Stars.gift(p.id) } : null,
         S.profile && S.profile.is_verifier && !p.is_service && !p.is_bot && p.id !== S.me ? { label: 'Предложить верификацию', icon: 'shield', action: () => Verify.offer(p.id) } : null,

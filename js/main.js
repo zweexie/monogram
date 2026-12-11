@@ -177,3 +177,8 @@ document.addEventListener('contextmenu', (e) => {
   if (t && t.closest && t.closest('input, textarea, [contenteditable="true"], [contenteditable=""]')) return;
   e.preventDefault();
 });
+
+// PWA: кнопка «Установить приложение» (появляется в меню, когда браузер разрешает установку)
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__mgInstall = e; });
+window.addEventListener('appinstalled', () => { window.__mgInstall = null; toast('MonoGram установлен!'); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });

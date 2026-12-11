@@ -264,6 +264,7 @@ const List = {
         <button class="di" data-a="contacts">${ic('contacts')}Контакты</button>
         <button class="di" data-a="saved">${ic('bookmark')}Избранное</button>
         <button class="di" data-a="settings">${ic('settings')}Настройки</button>
+        ${window.__mgInstall ? `<button class="di" data-a="install">${ic('download')}Установить приложение</button>` : ''}
         <button class="di" data-a="night">${ic('moon')}Ночной режим<span class="switch ${dark ? 'on' : ''}"></span></button>
       </div><div class="foot">MonoGram Web<br>версия 1.0</div></div>`);
     // закрытие — отдельной анимацией (старая «reverse» той же анимации не перезапускалась и обрывалась)
@@ -274,6 +275,7 @@ const List = {
       const a = b.dataset.a;
       if (b.dataset.slot) return Accs.switchTo(b.dataset.slot);
       if (a === 'addacc') return Accs.add();
+      if (a === 'install') { const ev = window.__mgInstall; window.__mgInstall = null; close(); if (ev) ev.prompt(); return; }
       if (a === 'night') { const on = !document.documentElement.classList.contains('dark'); setSetting('theme', on ? 'dark' : 'light'); $('.switch', b).classList.toggle('on', on); return; }
       close();
       if (a === 'profile') Profile.openUser(S.me);

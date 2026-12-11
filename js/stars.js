@@ -548,7 +548,10 @@ const Gifts = {
     const s = m.service, mine = m.sender_id === S.me;
     const from = S.profiles.get(m.sender_id), to = S.profiles.get(s.to);
     if (s.action === 'gift') {
-      return `<div class="gift-card tg"><div class="tgs" data-tgs="${esc(s.gift_id)}"></div><b>${esc(s.title || 'Подарок')}</b><span class="gf-from">${mine ? `Вы отправили подарок ${esc(profName(to))}` : `Подарок от ${esc(profName(from))}`}</span>${s.text ? `<span class="gf-txt">${esc(s.text)}</span>` : ''}<button class="gf-btn" data-giftview="${esc(s.ug)}">Посмотреть</button></div>`;
+      const cv = Math.floor((s.price || 0) * 0.85), pr = `${fmtNum(s.price || 0)} ${plural(s.price || 0, 'звезда', 'звезды', 'звёзд')}`;
+      const line = mine ? `Вы отправили подарок стоимостью <b>${pr}</b>` : `<b>${esc(profName(from))}</b> отправил(а) Вам подарок стоимостью <b>${pr}</b>`;
+      const txt = s.text ? esc(s.text) : mine ? `${esc(profName(to))} может добавить его в свой профиль или обменять на ${fmtNum(cv)} ${plural(cv, 'звезду', 'звезды', 'звёзд')}.` : `Добавьте его в свой профиль или обменяйте на ${fmtNum(cv)} ${plural(cv, 'звезду', 'звезды', 'звёзд')}.`;
+      return `<div class="gf-line">${line}</div><div class="gift-card tg"><div class="tgs" data-tgs="${esc(s.gift_id)}"></div><b>Подарок</b><span class="gf-txt">${txt}</span><button class="gf-btn" data-giftview="${esc(s.ug)}">Посмотреть</button></div>`;
     }
     if (s.action === 'stars_gift') {
       const g = this.cache.get(s.gift_id); if (g === undefined) this.load(s.gift_id);
@@ -580,7 +583,7 @@ const Gifts = {
 let _gbx = 0;
 function giftBoxSvg(kind) {
   const id = 'gb' + (++_gbx);
-  const c = kind === 'prem' ? ['#9b7bff', '#6a4ce0', '#4a2fb8', '#ffd86b', '#ff9f1c'] : ['#7fe05a', '#3fb43a', '#23842a', '#ffd84d', '#ff9f1c'];
+  const c = { prem: ['#9b7bff', '#6a4ce0', '#4a2fb8', '#ffd86b', '#ff9f1c'], blue: ['#7cc8ff', '#3a93e8', '#1f64b8', '#ffd84d', '#ff9f1c'], red: ['#ff8a7a', '#e8453a', '#b52630', '#ffd84d', '#ff9f1c'] }[kind] || ['#7fe05a', '#3fb43a', '#23842a', '#ffd84d', '#ff9f1c'];
   const star = kind === 'prem'
     ? `<path d="${STAR_D}" transform="translate(41 -3) scale(2.7)" fill="url(#${id}p)" stroke="#fff" stroke-width=".35"/>`
     : `<path d="${STAR_D}" transform="translate(41 -3) scale(2.7)" fill="url(#${id}s)" stroke="#fff6c8" stroke-width=".35"/>`;
@@ -870,12 +873,24 @@ const GiftShop = {
   async open(uid) {
     const p = S.profiles.get(uid); let list;
     try { list = await this.catalog(); } catch (e) { return toast(errText(e)); }
-    const body = h(`<div class="gshop"><div class="prem-hero">${sparkles(12, true)}<div class="big">${avaHtml('user', p, 80)}</div></div>
-      <h2>Отправить подарок</h2><p class="hint" style="text-align:center">Подарок появится в профиле ${esc(profName(p))}. Его можно оставить или превратить в звёзды.</p>
-      <div class="gs-grid">${list.map(g => `<button class="gs-item" data-g="${esc(g.id)}"><div class="tgs" data-tgs="${esc(g.id)}" data-once="1"></div><span class="gs-price">${goldStar(13)} ${fmtNum(g.price)}</span></button>`).join('')}</div>
+    const plans = [[3, 4000, 0, 'green'], [6, 7500, 17, 'blue'], [12, 13500, 25, 'red']];
+    const nm = esc(profName(p));
+    const body = h(`<div class="gshop"><div class="prem-hero">${sparkles(16, true)}<div class="big">${avaHtml('user', p, 80)}</div></div>
+      <h2>Подарить Premium</h2><p class="gs-sub">Подарите <b>${nm}</b> доступ к функциям MonoGram Premium. <a class="gs-more" data-more="prem">Подробнее о Premium ›</a></p>
+      <div class="gs-plans">${plans.map(([mo, pr, off, col]) => `<button class="gs-plan" data-mo="${mo}">${off ? `<i class="gs-off">−${off}%</i>` : ''}${giftBoxSvg(col)}<b>${mo} ${plural(mo, 'месяц', 'месяца', 'месяцев')}</b><span>Premium</span><span class="gs-price">${goldStar(12)} ${fmtNum(pr)}</span></button>`).join('')}</div>
+      <h2>Отправить подарок</h2><p class="gs-sub">Дарите <b>${nm}</b> подарки, которые можно хранить в профиле или обменять на звёзды. <a class="gs-more" data-more="stars">Подробнее о звёздах ›</a></p>
+      <div class="gs-grid">${list.map(g => `<button class="gs-item" data-g="${esc(g.id)}"><div class="tgs" data-tgs="${esc(g.id)}" data-once="1"></div><span class="gs-price">${goldStar(12)} ${fmtNum(g.price)}</span></button>`).join('')}</div>
       <div class="bal-line">Ваш баланс: ${goldStar(14)} <span data-balance>${stars(Wallet.cents)}</span></div></div>`);
     const m = modal({ title: '', body });
     body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { m.close(); this.confirm(uid, list.find(g => g.id === b.dataset.g)); });
+    body.querySelectorAll('[data-mo]').forEach(b => b.onclick = async () => {
+      const mo = +b.dataset.mo, pr = plans.find(x => x[0] === mo)[1];
+      if (Wallet.cents < pr * 100) return toast(`Не хватает звёзд: нужно ${fmtNum(pr)} ⭐.`, { label: 'Заработать', fn: () => { m.close(true); Stars.openBot(); } });
+      if (!(await confirmBox(`Подарить ${profName(p)} Premium на ${mo} ${plural(mo, 'месяц', 'месяца', 'месяцев')} за ${fmtNum(pr)} ⭐?`, 'Подарить'))) return;
+      try { await rpc('buy_premium', { p_months: mo, p_to: uid }); await Wallet.load(); await loadProfiles([uid], true); UI.onProfile(uid); List.schedule(); m.close(true); celebrate(); toast('Подарок отправлен!'); }
+      catch (e) { toast(errText(e)); }
+    });
+    body.querySelectorAll('[data-more]').forEach(a => a.onclick = () => { m.close(); a.dataset.more === 'prem' ? Premium.page() : Stars.open(); });
   },
   confirm(uid, g) {
     const p = S.profiles.get(uid); let anon = false;
