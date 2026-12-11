@@ -231,21 +231,21 @@ const Stars = {
   },
   gift(uid) {
     const p = S.profiles.get(uid); let sel = 50;
-    const amounts = [50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000];
+    const amounts = [50, 100, 250, 500, 1000, 2500];
     const body = h(`<div class="gift-pick"><div class="prem-hero">${sparkles(12, true)}<div class="big">${avaHtml('user', p, 80)}</div></div>
       <h2>Подарить звёзды</h2><p>Подарок для <b>${esc(profName(p))}</b>. Если не заберут за 7 дней — звёзды вернутся вам.</p>
       <div class="amt-grid">${amounts.map(a => `<button class="amt ${a === sel ? 'on' : ''}" data-a="${a}">${goldStar(18)}<b>${fmtNum(a)}</b></button>`).join('')}</div>
-      <div class="gf-custom"><input id="gfAmt" type="text" inputmode="numeric" placeholder="Своя сумма (10 – 100 000)" maxlength="7"></div>
+      <div class="gf-custom"><input id="gfAmt" type="text" inputmode="numeric" placeholder="Своя сумма (10 – 2 500)" maxlength="4"></div>
       <div class="bal-line">Ваш баланс: ${goldStar(14)} <span data-balance>${stars(Wallet.cents)}</span></div>
       <button class="bigbtn gold" id="gfGo"></button></div>`);
     const go = $('#gfGo', body);
     const amt = $('#gfAmt', body);
-    const paint = () => { go.textContent = `Подарить ${fmtNum(sel)} ⭐`; go.disabled = sel < 10 || sel > 100000; body.querySelectorAll('.amt').forEach(x => x.classList.toggle('on', +x.dataset.a === sel)); };
-    amt.addEventListener('input', () => { amt.value = amt.value.replace(/\D/g, ''); const v = +amt.value; if (v) sel = Math.min(v, 1e7); else sel = 50; paint(); });
+    const paint = () => { go.textContent = `Подарить ${fmtNum(sel)} ⭐`; go.disabled = sel < 10 || sel > 2500; body.querySelectorAll('.amt').forEach(x => x.classList.toggle('on', +x.dataset.a === sel)); };
+    amt.addEventListener('input', () => { amt.value = amt.value.replace(/\D/g, ''); const v = +amt.value; if (v) sel = Math.min(v, 2500); else sel = 50; paint(); });
     body.querySelectorAll('.amt').forEach(b => b.onclick = () => { sel = +b.dataset.a; amt.value = ''; paint(); }); paint();
     const m = modal({ title: '', body });
     go.onclick = async () => {
-      if (sel < 10 || sel > 100000) return toast('Можно подарить от 10 до 100 000 ⭐.');
+      if (sel < 10 || sel > 2500) return toast('Можно подарить от 10 до 2 500 ⭐.');
       if (Wallet.cents < sel * 100) return toast('Недостаточно звёзд.', { label: 'Заработать', fn: () => { m.close(); this.openBot(); } });
       go.disabled = true;
       try { await rpc('gift_stars', { p_to: uid, p_stars: sel }); await Wallet.load(); m.close(); celebrate(); toast('Подарок отправлен!'); const cid = [...S.dialogs.values()].find(d => d.peer_id === uid); if (!cid) { const id = await rpc('get_private_chat', { p_user: uid }); await refreshDialog(id); } }
