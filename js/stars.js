@@ -746,13 +746,20 @@ const Spoilers = {
 new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.classList.contains('spoiler') || n.querySelector('.spoiler'))) { Spoilers.scan(n.parentNode || n); return; } }).observe(document.documentElement, { childList: true, subtree: true });
 
 /* ================= Старт: номер телефона, бот, кошелёк ================= */
+// часовой пояс для номера: у русскоязычных с «чужим» поясом (например, Карачи = тот же UTC+5, что Екатеринбург) — номер РФ
+function phoneTz() {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  const lang = ((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
+  const CIS = /^(Europe\/(Kiev|Kyiv|Uzhgorod|Zaporozhye|Minsk|Chisinau|Moscow|Samara|Kaliningrad|Volgograd|Saratov|Ulyanovsk|Astrakhan|Kirov|Simferopol)|Asia\/(Almaty|Qostanay|Aqtobe|Aqtau|Atyrau|Oral|Qyzylorda|Tashkent|Samarkand|Bishkek|Dushanbe|Yerevan|Tbilisi|Baku|Ashgabat|Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Khandyga|Vladivostok|Ust-Nera|Magadan|Sakhalin|Srednekolymsk|Kamchatka|Anadyr))$/;
+  return ['ru', 'uk', 'be', 'kk', 'uz', 'ky', 'tg'].includes(lang) && !CIS.test(tz) ? 'Europe/Moscow' : tz;
+}
 async function extrasInit() {
   try { Clicker.load(); } catch (e) { }
   await Wallet.load().catch(() => { });
   try { Clicker.resume(); window.addEventListener('online', () => Clicker.flush()); } catch (e) { }
   const me = S.profiles.get(S.me);
   if (me && !me.phone && 'public_id' in me) {
-    try { await rpc('assign_phone', { p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone }); await loadProfiles([S.me], true); S.profile = S.profiles.get(S.me); } catch (e) { }
+    try { await rpc('assign_phone', { p_tz: phoneTz() }); await loadProfiles([S.me], true); S.profile = S.profiles.get(S.me); } catch (e) { }
   }
   if (me && 'public_id' in me && ![...S.dialogs.values()].some(d => d.peer_id === BOT_ID)) {
     try { const id = await rpc('ensure_bot_chat'); if (id) await refreshDialog(id); } catch (e) { }
