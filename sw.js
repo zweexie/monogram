@@ -1,5 +1,5 @@
 // MonoGram service worker: сначала сеть (всегда свежая версия), без сети — из кэша
-const CACHE = 'mg-v1';
+const CACHE = 'mg-v2';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

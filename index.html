@@ -10,14 +10,22 @@
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/styles.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@twemoji/api@15.1.0/dist/twemoji.min.js" crossorigin="anonymous"></script>
+<script src="js/vendor/supabase.min.js"></script>
+<script src="js/vendor/twemoji.min.js"></script>
 </head>
 <body>
 <div id="app"></div>
 <div id="toasts"></div>
+<script>
+(function(){var errs=[];window.addEventListener('error',function(e){errs.push((e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''));});
+function ok(){var a=document.getElementById('app');return (a&&a.children.length)||document.querySelector('.ob');}
+function fail(){if(ok()||document.getElementById('mgFail'))return;var d=document.createElement('div');d.id='mgFail';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;overflow:auto';
+d.innerHTML='<div style="font:15px/1.45 system-ui,sans-serif;max-width:360px;margin:18vh auto;padding:0 20px;text-align:center;color:#222"><div style="font-size:42px">⚠️</div><b>MonoGram не загрузился</b><p style="color:#666">Нет связи с сервером. Проверь интернет, включи или смени VPN и нажми «Обновить».</p><button onclick="location.reload()" style="background:#3390ec;color:#fff;border:0;border-radius:10px;padding:10px 22px;font-size:15px">Обновить</button><pre style="white-space:pre-wrap;font-size:11px;color:#999;margin-top:18px;text-align:left">'+errs.slice(0,3).join(String.fromCharCode(10)).replace(/</g,'&lt;')+'</pre></div>';
+document.body.appendChild(d);var t=setInterval(function(){if(ok()){d.remove();clearInterval(t);}},500);}
+setTimeout(fail,12000);})();
+</script>
 <script src="js/icons.js"></script>
 <script src="js/util.js"></script>
 <script src="js/core.js"></script>
