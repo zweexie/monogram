@@ -52,7 +52,7 @@ const List = {
   syncMenuBtn() { const mb = $('#menuBtn'); if (mb) mb.classList.toggle('is-back', List.inSearch()); },
   clearSearch() { const inp = $('#searchInput'); inp.value = ''; S.search = ''; List.searchFocus = false; $('#searchClear').classList.add('hidden'); List.render(); },
   sorted(archived) {
-    return [...S.dialogs.values()].filter(d => !!(d.prefs && d.prefs.archived) === archived && !(d.prefs && d.prefs.hidden))
+    return [...S.dialogs.values()].filter(d => !!(d.prefs && d.prefs.archived) === archived && !(d.prefs && d.prefs.hidden) && !dlgUnused(d))
       .sort((a, b) => {
         const pa = a.prefs && a.prefs.pinned_at, pb = b.prefs && b.prefs.pinned_at;
         if (pa && !pb) return -1; if (pb && !pa) return 1; if (pa && pb) return pb.localeCompare(pa);
@@ -344,3 +344,14 @@ const Actions = {
     S.dialogs.delete(chatId); S.chats.delete(chatId); if (S.active === chatId) UI.closeChat(); List.schedule();
   },
 };
+
+// личный чат, который просто открыли и ничего не написали, в списке не показываем (ни у себя, ни у собеседника);
+// он остаётся в «Недавних» поиска и виден, пока открыт
+function dlgUnused(d) {
+  if (!d || !d.chat || d.chat.type !== 'private' || S.active === d.chat.id) return false;
+  if (d.prefs && (d.prefs.pinned_at || (d.prefs.draft && d.prefs.draft.text))) return false;
+  if (d.chat.last_seq > 0 || d.chat.last_message_at || d.last_message) return false;
+  if (S.outboxTime && S.outboxTime[d.chat.id]) return false;
+  const s = S.chats.get(d.chat.id); if (s && s.list && s.list.length) return false;
+  return true;
+}

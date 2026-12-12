@@ -53,7 +53,7 @@ const Folders = {
   },
   chats(f) {
     const pins = f.pinned || [];
-    const all = [...S.dialogs.values()].filter(d => this.match(f, d));
+    const all = [...S.dialogs.values()].filter(d => this.match(f, d) && !dlgUnused(d));
     const time = (d) => (S.outboxTime && S.outboxTime[d.chat.id]) || d.chat.last_message_at || d.chat.created_at || '';
     return all.sort((a, b) => {
       const ia = pins.indexOf(a.chat.id), ib = pins.indexOf(b.chat.id);
