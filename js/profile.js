@@ -90,6 +90,7 @@ const Profile = {
       html += `</div>`;
       if (!isMe) html += `<div class="p-card">${p.is_contact ? `<div class="p-item" data-a="editcontact">${ic('edit')}<div class="pv"><div>Изменить контакт</div></div></div>` : `<div class="p-item" data-a="addcontact">${ic('addcontact')}<div class="pv"><div>Добавить в контакты</div></div></div>`}
         <div class="p-item danger" data-a="block">${ic('hand')}<div class="pv"><div>${p.blocked_by_me ? 'Разблокировать' : 'Заблокировать'}</div></div></div></div>`;
+      if (isMe) html += `<div class="p-card"><div class="p-item" data-a="giftself">${ic('gift')}<div class="pv"><div>Отправить подарок себе</div></div></div></div>`;
       html += `<div id="pGifts"></div><div id="pMedia"></div><div id="pCommon"></div>`;
     } else if (c.type === 'saved') {
       html += `<div class="p-hero">${avaHtml('saved', null, 120)}<div class="pn">Избранное</div><div class="ps">Ваше личное облачное хранилище</div></div><div class="p-card"><div class="p-item" data-a="calendar">${ic('calendar')}<div class="pv"><div>Перейти к дате</div></div></div></div><div id="pMedia"></div>`;
@@ -233,6 +234,7 @@ const Profile = {
     if (a === 'copyid') { copyText(String(p.public_id)); toast('ID скопирован.'); return; }
     if (a === 'copyphone') { copyText(p.phone); toast('Номер скопирован.'); return; }
     if (a === 'copylink') { copyText('@' + c.username); toast('Ссылка скопирована.'); }
+    if (a === 'giftself') { GiftShop.open(S.me); return; }
     if (a === 'calendar') Calendar.open((d || {}).chat.id);
     if (a === 'addcontact' || a === 'editcontact') this.contactDialog(p);
     if (a === 'block') {

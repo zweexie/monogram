@@ -502,7 +502,7 @@ function serviceText(m) {
     case 'photo': return `${who} изменил(а) фото`;
     case 'photo_remove': return `${who} удалил(а) фото`;
     case 'pin': { const st = S.chats.get(m.chat_id); const pm = st && st.byId.get(s.message_id); return `${who} закрепил(а) ${pm ? '«' + plainPreview(msgPreviewText(pm)).slice(0, 40) + '»' : 'сообщение'}`; }
-    case 'gift': return m.sender_id === S.me ? `Вы отправили подарок: ${s.title}` : `🎁 Подарок: ${s.title}`;
+    case 'gift': return m.sender_id === S.me && s.to === S.me ? `Подарок себе: ${s.title}` : m.sender_id === S.me ? `Вы отправили подарок: ${s.title}` : `🎁 Подарок: ${s.title}`;
     case 'stars_gift': return m.sender_id === S.me ? `Вы подарили ${s.stars} ⭐` : `🎁 Подарок: ${s.stars} ⭐`;
     case 'gift_premium': return m.sender_id === S.me ? `Вы подарили Premium на ${s.months} мес.` : `🎁 Подарок: Premium на ${s.months} мес.`;
     case 'number_transfer': return m.sender_id === S.me ? `Вы передали номер +888 ${s.number.slice(0,4)} ${s.number.slice(4)}` : `📱 Вам передали номер +888 ${s.number.slice(0,4)} ${s.number.slice(4)}`;
